@@ -1,0 +1,6 @@
+{
+  "name": "Alden & Vale",
+  "description": "Curated fine art, rare horology, vintage automobiles, architectural design, and high jewelry auction house with real-time bidding, provenance dossiers, and collector watchlists.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

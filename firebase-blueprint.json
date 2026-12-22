@@ -1,0 +1,361 @@
+{
+  "entities": {
+    "Lot": {
+      "title": "Auction Lot",
+      "description": "A curated physical collectible, artwork, timepiece, automobile, or design object offered for auction.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "lotNumber": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "title": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 140
+        },
+        "subtitle": {
+          "type": "string",
+          "maxLength": 180
+        },
+        "category": {
+          "type": "string",
+          "enum": ["Timepieces", "Fine Art", "Automobiles", "Design", "Jewelry", "Cameras"]
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "provenance": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "conditionReport": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "location": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "imageUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "estimateLow": {
+          "type": "number"
+        },
+        "estimateHigh": {
+          "type": "number"
+        },
+        "startingBid": {
+          "type": "number"
+        },
+        "currentBid": {
+          "type": "number"
+        },
+        "bidIncrement": {
+          "type": "number"
+        },
+        "bidCount": {
+          "type": "number"
+        },
+        "highestBidderId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "highestBidderName": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "status": {
+          "type": "string",
+          "enum": ["live", "upcoming", "closed"]
+        },
+        "featured": {
+          "type": "boolean"
+        },
+        "endsAtMs": {
+          "type": "number"
+        },
+        "sellerId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "sellerName": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "lotNumber",
+        "title",
+        "subtitle",
+        "category",
+        "description",
+        "provenance",
+        "conditionReport",
+        "location",
+        "imageUrl",
+        "estimateLow",
+        "estimateHigh",
+        "startingBid",
+        "currentBid",
+        "bidIncrement",
+        "bidCount",
+        "highestBidderId",
+        "highestBidderName",
+        "status",
+        "featured",
+        "endsAtMs",
+        "sellerId",
+        "sellerName",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LotBid": {
+      "title": "Lot Bid Record",
+      "description": "An immutable public bid entry placed on a specific auction lot (contains no private email or PII).",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "lotId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "bidderId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "bidderName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "paddleNumber": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 24
+        },
+        "amount": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "lotId", "bidderId", "bidderName", "paddleNumber", "amount", "createdAt"]
+    },
+    "UserProfile": {
+      "title": "Private Bidder Profile",
+      "description": "Private collector profile containing PII such as email, strictly accessible only by the owner or admin.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 180
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "paddleNumber": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 24
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "email", "photoURL", "paddleNumber", "createdAt", "updatedAt"]
+    },
+    "WatchlistEntry": {
+      "title": "Watchlist Entry",
+      "description": "A lot bookmarked by a specific collector.",
+      "type": "object",
+      "properties": {
+        "lotId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "lotNumber": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "lotTitle": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "lotCategory": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "imageUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "savedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["lotId", "lotNumber", "lotTitle", "lotCategory", "imageUrl", "savedAt"]
+    },
+    "UserBidRecord": {
+      "title": "Personal Bid Reference",
+      "description": "Denormalized personal ledger entry linking a collector to a bid they placed.",
+      "type": "object",
+      "properties": {
+        "bidId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "lotId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "lotNumber": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "lotTitle": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "imageUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "amount": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["bidId", "lotId", "lotNumber", "lotTitle", "imageUrl", "amount", "createdAt"]
+    },
+    "Inquiry": {
+      "title": "Concierge Inquiry",
+      "description": "Private viewing request or condition question submitted by a registered collector.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "lotId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "lotTitle": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "contactPreference": {
+          "type": "string",
+          "enum": ["email", "phone", "viewing"]
+        },
+        "message": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 1000
+        },
+        "status": {
+          "type": "string",
+          "enum": ["received"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "userId", "lotId", "lotTitle", "contactPreference", "message", "status", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/lots/{lotId}": {
+      "schema": { "$ref": "#/entities/Lot" },
+      "description": "Publicly readable catalog of auction lots; writes restricted to verified sellers, bidders, or house admin."
+    },
+    "/lots/{lotId}/bids/{bidId}": {
+      "schema": { "$ref": "#/entities/LotBid" },
+      "description": "Immutable public bid ledger for a lot, synchronized atomically with the parent lot's currentBid."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Strictly private collector profile containing email and paddle registration."
+    },
+    "/users/{userId}/watchlist/{lotId}": {
+      "schema": { "$ref": "#/entities/WatchlistEntry" },
+      "description": "Private watchlist items owned exclusively by userId."
+    },
+    "/users/{userId}/bids/{bidId}": {
+      "schema": { "$ref": "#/entities/UserBidRecord" },
+      "description": "Private personal bidding history owned exclusively by userId."
+    },
+    "/inquiries/{inquiryId}": {
+      "schema": { "$ref": "#/entities/Inquiry" },
+      "description": "Condition report and private viewing requests readable only by the submitter or house admin."
+    }
+  }
+}

@@ -1,0 +1,347 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: default deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'jeyafemi2907@gmail.com';
+    }
+
+    function isValidCategory(cat) {
+      return cat in ['Timepieces', 'Fine Art', 'Automobiles', 'Design', 'Jewelry', 'Cameras'];
+    }
+
+    function isValidLotStatus(status) {
+      return status in ['live', 'upcoming', 'closed'];
+    }
+
+    function isValidContactPref(pref) {
+      return pref in ['email', 'phone', 'viewing'];
+    }
+
+    function isValidImageUrl(url) {
+      return url is string && url.size() <= 500 && (
+        url == '' ||
+        url.matches('^/src/assets/images/[a-zA-Z0-9_\\-\\.]+$') ||
+        url.matches('^https://.*$')
+      );
+    }
+
+    // Validation blueprint: Lot
+    function isValidLot(data) {
+      return data.keys().hasAll([
+          'id', 'lotNumber', 'title', 'subtitle', 'category', 'description',
+          'provenance', 'conditionReport', 'location', 'imageUrl',
+          'estimateLow', 'estimateHigh', 'startingBid', 'currentBid',
+          'bidIncrement', 'bidCount', 'highestBidderId', 'highestBidderName',
+          'status', 'featured', 'endsAtMs', 'sellerId', 'sellerName',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'lotNumber', 'title', 'subtitle', 'category', 'description',
+          'provenance', 'conditionReport', 'location', 'imageUrl',
+          'estimateLow', 'estimateHigh', 'startingBid', 'currentBid',
+          'bidIncrement', 'bidCount', 'highestBidderId', 'highestBidderName',
+          'status', 'featured', 'endsAtMs', 'sellerId', 'sellerName',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.lotNumber is string && data.lotNumber.size() >= 1 && data.lotNumber.size() <= 32 &&
+        data.title is string && data.title.size() >= 3 && data.title.size() <= 140 &&
+        data.subtitle is string && data.subtitle.size() <= 180 &&
+        isValidCategory(data.category) &&
+        data.description is string && data.description.size() <= 2000 &&
+        data.provenance is string && data.provenance.size() <= 600 &&
+        data.conditionReport is string && data.conditionReport.size() <= 600 &&
+        data.location is string && data.location.size() <= 80 &&
+        isValidImageUrl(data.imageUrl) &&
+        data.estimateLow is number && data.estimateLow > 0 && data.estimateLow <= 100000000 &&
+        data.estimateHigh is number && data.estimateHigh >= data.estimateLow && data.estimateHigh <= 200000000 &&
+        data.startingBid is number && data.startingBid > 0 && data.startingBid <= 100000000 &&
+        data.currentBid is number && data.currentBid >= data.startingBid && data.currentBid <= 250000000 &&
+        data.bidIncrement is number && data.bidIncrement > 0 && data.bidIncrement <= 10000000 &&
+        data.bidCount is int && data.bidCount >= 0 && data.bidCount <= 100000 &&
+        data.highestBidderId is string && data.highestBidderId.size() <= 128 &&
+        data.highestBidderName is string && data.highestBidderName.size() <= 100 &&
+        isValidLotStatus(data.status) &&
+        data.featured is bool &&
+        data.endsAtMs is number && data.endsAtMs > 0 &&
+        data.sellerId is string && data.sellerId.size() >= 1 && data.sellerId.size() <= 128 &&
+        data.sellerName is string && data.sellerName.size() >= 1 && data.sellerName.size() <= 100 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // Validation blueprint: LotBid (immutable public ledger, no PII)
+    function isValidLotBid(data) {
+      return data.keys().hasAll([
+          'id', 'lotId', 'bidderId', 'bidderName', 'paddleNumber', 'amount', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'lotId', 'bidderId', 'bidderName', 'paddleNumber', 'amount', 'createdAt'
+        ]) &&
+        isValidId(data.id) &&
+        isValidId(data.lotId) &&
+        data.bidderId is string && data.bidderId.size() >= 1 && data.bidderId.size() <= 128 &&
+        data.bidderName is string && data.bidderName.size() >= 1 && data.bidderName.size() <= 100 &&
+        data.paddleNumber is string && data.paddleNumber.size() >= 1 && data.paddleNumber.size() <= 24 &&
+        data.amount is number && data.amount > 0 && data.amount <= 250000000 &&
+        data.createdAt is timestamp;
+    }
+
+    // Validation blueprint: Private UserProfile
+    function isValidUserProfile(data) {
+      return data.keys().hasAll([
+          'uid', 'displayName', 'email', 'photoURL', 'paddleNumber', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid', 'displayName', 'email', 'photoURL', 'paddleNumber', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.uid) &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100 &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 180 &&
+        data.photoURL is string && data.photoURL.size() <= 500 &&
+        data.paddleNumber is string && data.paddleNumber.size() >= 3 && data.paddleNumber.size() <= 24 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // Validation blueprint: WatchlistEntry
+    function isValidWatchlistEntry(data) {
+      return data.keys().hasAll([
+          'lotId', 'lotNumber', 'lotTitle', 'lotCategory', 'imageUrl', 'savedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'lotId', 'lotNumber', 'lotTitle', 'lotCategory', 'imageUrl', 'savedAt'
+        ]) &&
+        isValidId(data.lotId) &&
+        data.lotNumber is string && data.lotNumber.size() <= 32 &&
+        data.lotTitle is string && data.lotTitle.size() <= 140 &&
+        data.lotCategory is string && data.lotCategory.size() <= 40 &&
+        isValidImageUrl(data.imageUrl) &&
+        data.savedAt is timestamp;
+    }
+
+    // Validation blueprint: UserBidRecord
+    function isValidUserBidRecord(data) {
+      return data.keys().hasAll([
+          'bidId', 'lotId', 'lotNumber', 'lotTitle', 'imageUrl', 'amount', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'bidId', 'lotId', 'lotNumber', 'lotTitle', 'imageUrl', 'amount', 'createdAt'
+        ]) &&
+        isValidId(data.bidId) &&
+        isValidId(data.lotId) &&
+        data.lotNumber is string && data.lotNumber.size() <= 32 &&
+        data.lotTitle is string && data.lotTitle.size() <= 140 &&
+        isValidImageUrl(data.imageUrl) &&
+        data.amount is number && data.amount > 0 && data.amount <= 250000000 &&
+        data.createdAt is timestamp;
+    }
+
+    // Validation blueprint: Inquiry
+    function isValidInquiry(data) {
+      return data.keys().hasAll([
+          'id', 'userId', 'lotId', 'lotTitle', 'contactPreference', 'message', 'status', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'userId', 'lotId', 'lotTitle', 'contactPreference', 'message', 'status', 'createdAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        isValidId(data.lotId) &&
+        data.lotTitle is string && data.lotTitle.size() >= 1 && data.lotTitle.size() <= 140 &&
+        isValidContactPref(data.contactPreference) &&
+        data.message is string && data.message.size() >= 5 && data.message.size() <= 1000 &&
+        data.status == 'received' &&
+        data.createdAt is timestamp;
+    }
+
+    // Auction Lots (public catalog, verified writes)
+    match /lots/{lotId} {
+      allow get: if isValidId(lotId);
+      allow list: if resource.data.status in ['live', 'upcoming', 'closed'];
+
+      allow create: if isVerifiedUser() &&
+        isValidId(lotId) &&
+        isValidLot(incoming()) &&
+        incoming().id == lotId &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          (
+            incoming().sellerId == request.auth.uid &&
+            incoming().bidCount == 0 &&
+            incoming().currentBid == incoming().startingBid &&
+            incoming().highestBidderId == '' &&
+            incoming().highestBidderName == '' &&
+            incoming().status in ['live', 'upcoming']
+          )
+        );
+
+      allow update: if isVerifiedUser() &&
+        isValidId(lotId) &&
+        isValidLot(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().sellerId == existing().sellerId &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          (
+            // Terminal state lock: closed lots cannot be updated by non-admins
+            existing().status == 'live' &&
+            // Action: placeBid
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'currentBid', 'bidCount', 'highestBidderId', 'highestBidderName', 'updatedAt'
+            ]) &&
+            incoming().highestBidderId == request.auth.uid &&
+            incoming().bidCount == existing().bidCount + 1 &&
+            (
+              (existing().bidCount == 0 && incoming().currentBid >= existing().startingBid) ||
+              (existing().bidCount > 0 && incoming().currentBid >= existing().currentBid + existing().bidIncrement)
+            )
+          ) ||
+          (
+            // Action: Seller closes or updates their own active lot without touching bid fields
+            existing().sellerId == request.auth.uid &&
+            existing().status != 'closed' &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'subtitle', 'description', 'conditionReport', 'provenance', 'status', 'updatedAt'
+            ]) &&
+            incoming().status in ['live', 'upcoming', 'closed']
+          )
+        );
+
+      allow delete: if isAdmin() && isValidId(lotId);
+
+      // Immutable Public Bid Ledger
+      match /bids/{bidId} {
+        allow get: if isValidId(lotId) && isValidId(bidId);
+        allow list: if resource.data.lotId == lotId;
+
+        allow create: if isVerifiedUser() &&
+          isValidId(lotId) &&
+          isValidId(bidId) &&
+          isValidLotBid(incoming()) &&
+          incoming().id == bidId &&
+          incoming().lotId == lotId &&
+          incoming().bidderId == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          getAfter(/databases/$(database)/documents/lots/$(lotId)).data.status == 'live' &&
+          getAfter(/databases/$(database)/documents/lots/$(lotId)).data.currentBid == incoming().amount &&
+          getAfter(/databases/$(database)/documents/lots/$(lotId)).data.highestBidderId == request.auth.uid &&
+          getAfter(/databases/$(database)/documents/lots/$(lotId)).data.updatedAt == request.time;
+
+        allow update, delete: if false;
+      }
+    }
+
+    // Strictly Private User Profiles (PII Isolated)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if false;
+
+      allow create: if isVerifiedUser() &&
+        isValidId(userId) &&
+        isOwner(userId) &&
+        isValidUserProfile(incoming()) &&
+        incoming().uid == userId &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser() &&
+        isValidId(userId) &&
+        isOwner(userId) &&
+        isValidUserProfile(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'photoURL', 'updatedAt'
+        ]);
+
+      allow delete: if false;
+
+      // Private Watchlist
+      match /watchlist/{lotId} {
+        allow get: if isValidId(userId) && isValidId(lotId) && (isOwner(userId) || isAdmin());
+        allow list: if isOwner(userId) || isAdmin();
+
+        allow create: if isVerifiedUser() &&
+          isValidId(userId) &&
+          isValidId(lotId) &&
+          isOwner(userId) &&
+          isValidWatchlistEntry(incoming()) &&
+          incoming().lotId == lotId &&
+          incoming().savedAt == request.time;
+
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(lotId) && isOwner(userId);
+      }
+
+      // Private Personal Bid History
+      match /bids/{bidId} {
+        allow get: if isValidId(userId) && isValidId(bidId) && (isOwner(userId) || isAdmin());
+        allow list: if isOwner(userId) || isAdmin();
+
+        allow create: if isVerifiedUser() &&
+          isValidId(userId) &&
+          isValidId(bidId) &&
+          isOwner(userId) &&
+          isValidUserBidRecord(incoming()) &&
+          incoming().bidId == bidId &&
+          incoming().createdAt == request.time &&
+          existsAfter(/databases/$(database)/documents/lots/$(incoming().lotId)/bids/$(bidId));
+
+        allow update, delete: if false;
+      }
+    }
+
+    // Concierge Viewing & Condition Inquiries
+    match /inquiries/{inquiryId} {
+      allow get: if isValidId(inquiryId) && (isAdmin() || (isSignedIn() && existing().userId == request.auth.uid));
+      allow list: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
+
+      allow create: if isVerifiedUser() &&
+        isValidId(inquiryId) &&
+        isValidInquiry(incoming()) &&
+        incoming().id == inquiryId &&
+        incoming().userId == request.auth.uid &&
+        incoming().status == 'received' &&
+        incoming().createdAt == request.time;
+
+      allow update, delete: if false;
+    }
+  }
+}
